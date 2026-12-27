@@ -13,6 +13,7 @@ from .utils import (
     get_model,
     get_idf_dict,
     bert_cos_score_idf,
+    max_over_refs,
     get_bert_embedding,
     lang2model,
     model2layers,
@@ -86,6 +87,9 @@ def score(
     ref_group_boundaries = None
     if not isinstance(refs[0], str):
         ref_group_boundaries = []
+        if sources is not None and len(sources) == len(cands):
+            # Each candidate is repeated once per reference, along with its prompt.
+            sources = [src for src, group in zip(sources, refs) for _ in group]
         ori_cands, ori_refs = cands, refs
         cands, refs = [], []
         count = 0
@@ -150,10 +154,7 @@ def score(
     ).cpu()
 
     if ref_group_boundaries is not None:
-        max_preds = []
-        for beg, end in ref_group_boundaries:
-            max_preds.append(all_preds[beg:end].max(dim=0)[0])
-        all_preds = torch.stack(max_preds, dim=0)
+        all_preds = max_over_refs(all_preds, ref_group_boundaries)
 
     use_custom_baseline = baseline_path is not None
     if rescale_with_baseline:

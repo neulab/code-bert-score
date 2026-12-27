@@ -14,6 +14,7 @@ from .utils import (
     get_model,
     get_idf_dict,
     bert_cos_score_idf,
+    max_over_refs,
     get_bert_embedding,
     lang2model,
     model2layers,
@@ -215,10 +216,7 @@ class BERTScorer:
         ).cpu()
 
         if ref_group_boundaries is not None:
-            max_preds = []
-            for start, end in ref_group_boundaries:
-                max_preds.append(all_preds[start:end].max(dim=0)[0])
-            all_preds = torch.stack(max_preds, dim=0)
+            all_preds = max_over_refs(all_preds, ref_group_boundaries)
 
         if self.rescale_with_baseline:
             all_preds = (all_preds - self.baseline_vals) / (1 - self.baseline_vals)

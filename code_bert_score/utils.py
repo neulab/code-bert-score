@@ -432,6 +432,14 @@ def greedy_cos_idf(ref_embedding, ref_masks, ref_idf, hyp_embedding, hyp_masks, 
     return P, R, F, F3
 
 
+def max_over_refs(preds, boundaries):
+    # The pair dimension precedes the metrics, with an optional leading layer axis.
+    return torch.stack(
+        [preds[..., start:end, :].max(dim=-2)[0] for start, end in boundaries],
+        dim=-2,
+    )
+
+
 def bert_cos_score_idf(
     model, refs, hyps, tokenizer, idf_dict, verbose=False, batch_size=64, device="cuda:0", all_layers=False, 
     no_punc=False, sources=None, chunk_overlap=0.5
@@ -511,7 +519,13 @@ def bert_cos_score_idf(
                 emb = emb[mask]
                 idf = idf[mask]
 
-            stats_dict[sen] = (emb, idf)
+            # Equal concatenated text can have different source/code boundaries.
+            key = (src, sen) if sources is not None else sen
+            stats_dict[key] = (emb, idf)
+
+    if sources is not None:
+        refs = list(zip(sources, refs))
+        hyps = list(zip(sources, hyps))
 
     def pad_batch_stats(sen_batch, stats_dict, device):
         stats = [stats_dict[s] for s in sen_batch]
