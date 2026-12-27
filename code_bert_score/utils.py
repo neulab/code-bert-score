@@ -118,7 +118,7 @@ def sent_encode(tokenizer, sent):
     "Encoding as sentence based on the tokenizer"
     sent = sent.strip()
     if sent == "":
-        return tokenizer.build_inputs_with_special_tokens([])
+        return tokenizer.encode(sent, add_special_tokens=True)
     elif isinstance(tokenizer, GPT2Tokenizer):
         # for RoBERTa and GPT-2
         import transformers
